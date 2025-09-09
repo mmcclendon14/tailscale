@@ -133,6 +133,11 @@ func main() {
 			}
 		}()
 	}
+
+	zlog = zlog.WithOptions(zap.WrapCore(func(core zapcore.Core) zapcore.Core {
+		return wrapZapCore(core, s.Logtailf())
+	}))
+
 	rOpts := reconcilerOpts{
 		log:                           zlog,
 		tsServer:                      s,
