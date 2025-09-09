@@ -4,6 +4,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"flag"
 	"fmt"
@@ -46,7 +47,9 @@ func init() {
 		seen := make(map[string]bool, 3*len(all))
 		wordfns := []func(prof ipn.LoginProfile) string{
 			func(prof ipn.LoginProfile) string { return string(prof.ID) },
-			func(prof ipn.LoginProfile) string { return prof.NetworkProfile.DomainName },
+			func(prof ipn.LoginProfile) string {
+				return cmp.Or(prof.NetworkProfile.DomainName, prof.NetworkProfile.DisplayName)
+			},
 			func(prof ipn.LoginProfile) string { return prof.Name },
 		}
 
@@ -57,7 +60,7 @@ func init() {
 					continue
 				}
 				seen[word] = true
-				words = append(words, fmt.Sprintf("%s\tid: %s, tailnet: %s, account: %s", word, prof.ID, prof.NetworkProfile.DomainName, prof.Name))
+				words = append(words, fmt.Sprintf("%s\tid: %s, tailnet: %s, account: %s", word, prof.ID, cmp.Or(prof.NetworkProfile.DomainName, prof.NetworkProfile.DisplayName), prof.Name))
 			}
 		}
 		return words, ffcomplete.ShellCompDirectiveNoFileComp, nil
@@ -86,7 +89,7 @@ func listProfiles(ctx context.Context) error {
 		}
 		printRow(
 			string(prof.ID),
-			prof.NetworkProfile.DomainName,
+			cmp.Or(prof.NetworkProfile.DisplayName, prof.NetworkProfile.DomainName),
 			name,
 		)
 	}
@@ -117,7 +120,7 @@ func switchProfile(ctx context.Context, args []string) error {
 	}
 	if profID == "" {
 		for _, p := range all {
-			if p.NetworkProfile.DomainName == args[0] {
+			if cmp.Or(p.NetworkProfile.DomainName, p.NetworkProfile.DisplayName) == args[0] {
 				profID = p.ID
 				break
 			}
